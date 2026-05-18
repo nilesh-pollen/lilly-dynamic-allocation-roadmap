@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dynamic Allocation Roadmap</title>
+  <style>
+    :root {
+      --ink: #172033;
+      --muted: #5e6878;
+      --line: #c9d3df;
+      --bg: #f7f8fb;
+      --panel: #ffffff;
+      --mvp: #dff3ff;
+      --v1: #e8f7e9;
+      --v2: #fff1d8;
+      --foundation: #ebe7ff;
+      --danger: #ffe3e3;
+      --shadow: 0 14px 40px rgba(25, 35, 60, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+
+    main {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 36px 24px 48px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 28px;
+      align-items: end;
+      margin-bottom: 28px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 38px;
+      line-height: 1.05;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      max-width: 850px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1.55;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 34px;
+      padding: 6px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--muted);
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .section {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 22px;
+      margin-top: 22px;
+    }
+
+    .section h2 {
+      margin: 0 0 16px;
+      font-size: 22px;
+      line-height: 1.2;
+    }
+
+    .roadmap {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .stage {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 18px;
+      min-height: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: relative;
+    }
+
+    .stage.mvp {
+      background: var(--mvp);
+    }
+
+    .stage.v1 {
+      background: var(--v1);
+    }
+
+    .stage.v2 {
+      background: var(--v2);
+    }
+
+    .stage h3 {
+      margin: 0;
+      font-size: 21px;
+      line-height: 1.2;
+    }
+
+    .stage .label {
+      color: var(--muted);
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 700;
+    }
+
+    .stage p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      border: 1px solid rgba(23, 32, 51, 0.16);
+      border-radius: 8px;
+      padding: 7px 9px;
+      background: rgba(255, 255, 255, 0.65);
+      font-size: 13px;
+      line-height: 1.2;
+    }
+
+    .example {
+      margin-top: auto;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(23, 32, 51, 0.12);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .example strong {
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .foundation {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      background: var(--foundation);
+      border: 1px solid #cabfff;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 16px;
+    }
+
+    .foundation div {
+      min-height: 62px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(23, 32, 51, 0.12);
+      border-radius: 8px;
+      padding: 8px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(120px, 1fr));
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .flow-card {
+      min-height: 116px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 13px;
+      position: relative;
+    }
+
+    .flow-card:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      right: -9px;
+      width: 10px;
+      height: 10px;
+      border-top: 2px solid var(--ink);
+      border-right: 2px solid var(--ink);
+      transform: translateY(-50%) rotate(45deg);
+      background: transparent;
+      z-index: 2;
+    }
+
+    .flow-card h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+      line-height: 1.2;
+    }
+
+    .flow-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .guardrails {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .guardrail {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      min-height: 94px;
+      background: #fff;
+    }
+
+    .guardrail h3 {
+      margin: 0 0 7px;
+      font-size: 15px;
+    }
+
+    .guardrail p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.4;
+      font-size: 13px;
+    }
+
+    .warning {
+      border-color: #ffc9c9;
+      background: var(--danger);
+    }
+
+    @media (max-width: 980px) {
+      header {
+        grid-template-columns: 1fr;
+      }
+
+      .roadmap,
+      .guardrails,
+      .foundation,
+      .flow {
+        grid-template-columns: 1fr;
+      }
+
+      .stage {
+        min-height: auto;
+      }
+
+      .flow-card:not(:last-child)::after {
+        top: auto;
+        right: 50%;
+        bottom: -10px;
+        transform: translateX(50%) rotate(135deg);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>Dynamic Allocation Roadmap</h1>
+        <p class="subtitle">
+          A staged path from a Product Master-safe rules router to reusable simulations and ML-assisted controlled recovery optimization.
+        </p>
+      </div>
+      <div class="tag">ChatGPT drafts. Backend validates. Rule engine executes.</div>
+    </header>
+
+    <section class="section">
+      <h2>Three-Stage Build Plan</h2>
+      <div class="roadmap">
+        <article class="stage mvp">
+          <div class="label">Stage 1</div>
+          <h3>MVP: State-Safe Rules Router</h3>
+          <p>
+            Build deterministic rule execution first. Users can create rules manually or through ChatGPT prompt-to-rule drafting, but backend validation and approval control execution.
+          </p>
+          <div class="chips">
+            <span class="chip">Prompt-to-rule draft</span>
+            <span class="chip">Backend validator</span>
+            <span class="chip">Approval required</span>
+            <span class="chip">Batch-level state machine</span>
+            <span class="chip">No oversell</span>
+            <span class="chip">Audit log</span>
+          </div>
+          <div class="example">
+            <strong>Example</strong>
+            "When Brand A makeup has 90 days or less shelf life, delist from marketplace and catalogs, then create Auction Template 1 drafts."
+          </div>
+        </article>
+
+        <article class="stage v1">
+          <div class="label">Stage 2</div>
+          <h3>V1: Reusable Rules and Simulation</h3>
+          <p>
+            Add saved templates, simulation mode, conflict checks, approval workflows, and feedback summaries so users can understand impact before execution.
+          </p>
+          <div class="chips">
+            <span class="chip">Saved rule library</span>
+            <span class="chip">Rule templates</span>
+            <span class="chip">Simulation mode</span>
+            <span class="chip">Conflict detection</span>
+            <span class="chip">Performance feedback</span>
+            <span class="chip">Execution summaries</span>
+          </div>
+          <div class="example">
+            <strong>Example</strong>
+            "Show me what would happen if sunscreen SKUs under 120 days shelf life moved to auction." The system previews affected SKUs, quantity, channels, approvals, and exceptions.
+          </div>
+        </article>
+
+        <article class="stage v2">
+          <div class="label">Stage 3</div>
+          <h3>V2+: ML-Assisted Optimization</h3>
+          <p>
+            Add scoring and recommendations for demand, sell-through, auction success, price acceptance, and controlled recovery risk while keeping deterministic execution controls.
+          </p>
+          <div class="chips">
+            <span class="chip">Demand score</span>
+            <span class="chip">Sell-through probability</span>
+            <span class="chip">Auction success score</span>
+            <span class="chip">Risk scoring</span>
+            <span class="chip">Strategy presets</span>
+            <span class="chip">Learning loop</span>
+          </div>
+          <div class="example">
+            <strong>Example</strong>
+            "Marketplace sell-through is 22%, auction success is 71%. Recommend reducing marketplace exposure and auctioning 40% of available quantity."
+          </div>
+        </article>
+      </div>
+
+      <div class="foundation">
+        <div>Product Master<br />Source of Truth</div>
+        <div>Channel<br />Configuration</div>
+        <div>Seller<br />Restrictions</div>
+        <div>Buyer<br />Eligibility</div>
+        <div>Audit<br />Trail</div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>Prompt Execution Flow</h2>
+      <div class="flow">
+        <div class="flow-card">
+          <h3>1. User Prompt</h3>
+          <p>User asks Lily to set, preview, or run an allocation automation.</p>
+        </div>
+        <div class="flow-card">
+          <h3>2. ChatGPT Draft</h3>
+          <p>Model converts intent into structured rule JSON and flags missing fields.</p>
+        </div>
+        <div class="flow-card">
+          <h3>3. Backend Validation</h3>
+          <p>Backend checks scope, inventory, channels, restrictions, approvals, and conflicts.</p>
+        </div>
+        <div class="flow-card">
+          <h3>4. User Approval</h3>
+          <p>User sees affected SKUs, quantities, channels, actions, skips, and risks.</p>
+        </div>
+        <div class="flow-card">
+          <h3>5. Rule Execution</h3>
+          <p>Rule engine applies state-safe actions such as list, delist, auction, or disposal review.</p>
+        </div>
+        <div class="flow-card">
+          <h3>6. Audit and Feedback</h3>
+          <p>System records before/after state, reason codes, outcomes, and rule version.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>Guardrails</h2>
+      <div class="guardrails">
+        <div class="guardrail warning">
+          <h3>ChatGPT Does Not Execute</h3>
+          <p>The model drafts rules and explanations. It never directly mutates Product Master, reservations, listings, or channel state.</p>
+        </div>
+        <div class="guardrail">
+          <h3>Product Master Wins</h3>
+          <p>All hard reservations, sales, and availability checks resolve against Product Master as the inventory source of truth.</p>
+        </div>
+        <div class="guardrail">
+          <h3>Cross-Sell Is Controlled</h3>
+          <p>Exposure can exist across multiple channels, but hard reservations and sold quantity cannot exceed available inventory.</p>
+        </div>
+        <div class="guardrail">
+          <h3>Approval By Risk</h3>
+          <p>High-impact actions such as delisting, auction routing, buyer restriction changes, and disposal review require approval.</p>
+        </div>
+        <div class="guardrail">
+          <h3>Every Action Has Reasons</h3>
+          <p>Rule executions need reason codes, skipped-item reasons, before/after state, and actor attribution.</p>
+        </div>
+        <div class="guardrail">
+          <h3>ML Recommends Later</h3>
+          <p>ML scores should influence recommendations and thresholds, but validated rules and state transitions still control execution.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

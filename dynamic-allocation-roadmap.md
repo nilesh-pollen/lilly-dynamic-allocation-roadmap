@@ -24,7 +24,7 @@ The core architecture is:
 
 ```text
 User prompt
-  -> ChatGPT rule draft
+  -> Model rule draft
   -> Backend validation
   -> User approval
   -> Rule engine execution
@@ -32,7 +32,7 @@ User prompt
   -> Audit log
 ```
 
-ChatGPT should not directly execute inventory changes. It should translate user intent into structured rule drafts. The backend should validate scope, inventory, channels, restrictions, approvals, and state transitions before anything changes.
+The model should not directly execute inventory changes. It should translate user intent into structured rule drafts. The backend should validate scope, inventory, channels, restrictions, approvals, and state transitions before anything changes.
 
 ## Stage 1: MVP
 
@@ -46,7 +46,7 @@ Prove the system works with deterministic rules, explicit approvals, and Product
 2. Support batch-level allocation and channel exposure.
 3. Prevent oversell across all channels.
 4. Allow cross-selling with shared inventory, as long as hard reservations do not exceed available quantity.
-5. Let users create rules manually or through ChatGPT prompt-to-rule drafting.
+5. Let users create rules manually or through model prompt-to-rule drafting.
 6. Validate every rule before execution.
 7. Require approval for risky or inventory-changing actions.
 8. Write an audit log for every rule draft, approval, execution, skip, and failure.
@@ -58,7 +58,7 @@ This stage is a deterministic rules router with a state machine underneath.
 ```text
 State machine = inventory and listing correctness
 Rules router = explicit business logic
-ChatGPT = natural-language-to-rule draft
+Model = natural-language-to-rule draft
 Backend = validation and execution control
 ```
 
@@ -108,7 +108,7 @@ If any skincare SKU has no offers after 30 days on marketplace, pause marketplac
 
 MVP behavior:
 
-1. ChatGPT drafts the rule.
+1. Model drafts the rule.
 2. Backend resolves matching SKUs and batches.
 3. Backend validates channel status and inventory.
 4. User reviews affected inventory.
@@ -116,7 +116,7 @@ MVP behavior:
 
 ### MVP Guardrails
 
-1. ChatGPT cannot execute actions directly.
+1. Model cannot execute actions directly.
 2. Product Master is the quantity source of truth.
 3. Hard reservations cannot exceed available quantity.
 4. Channel exposure can be shared, but sales and reservations must be globally enforced.
@@ -290,29 +290,57 @@ Change the shelf-life trigger from 90 days to 120 days for this category.
 4. High-risk actions need human approval.
 5. All learned threshold changes should create a new rule version.
 
-## What Goes In The Diagram
+## Roadmap ASCII Diagrams
 
-The diagram should show two things:
-
-1. Roadmap by stage.
-2. Prompt execution flow.
-
-The roadmap needs to make the evolution clear:
+### Roadmap by Stage
 
 ```text
-Stage 1 = deterministic MVP
-Stage 2 = reusable rules and simulation
-Stage 3 = ML-assisted optimization
++------------------------------+------------------------------+------------------------------+
+| Stage 1: MVP                 | Stage 2: V1                  | Stage 3: V2+                 |
+|                              |                              |                              |
+| State-safe rules router      | Reusable rules + simulation  | ML-assisted optimization     |
+| Prompt-to-rule drafts        | Rule templates               | Demand / recovery scoring    |
+| Backend validation           | Impact preview               | Strategy recommendations     |
+| User approval                | Conflict checks              | Learning loop                |
+| Audit log                    | Performance feedback         | Threshold tuning             |
++------------------------------+------------------------------+------------------------------+
+| Shared foundation: Product Master, Channels, Seller Config, Buyer Rules, Audit Trail |
++-------------------------------------------------------------------------------------+
 ```
 
-The execution flow needs to make the control boundary clear:
+### Prompt Execution Flow
 
 ```text
-ChatGPT drafts.
-Backend validates.
-User approves.
-Rule engine executes.
-Product Master remains source of truth.
+User prompt
+    |
+    v
+Model creates structured rule draft
+    |
+    v
+Backend validates scope, quantities, channels, restrictions, conflicts
+    |
+    v
+User reviews affected SKUs, batches, actions, skips, and risks
+    |
+    v
+Rule engine executes state-safe actions
+    |
+    v
+Product Master, channel listings, and audit log are updated
+```
+
+### Control Boundary
+
+```text
++------------------+     +---------------------+     +----------------------+
+| Model            | --> | Backend Validator   | --> | Rule Engine          |
+| drafts intent    |     | proves it is valid  |     | executes transitions |
++------------------+     +---------------------+     +----------------------+
+         |                         |                            |
+         v                         v                            v
+  No direct writes        Product Master checks       List / delist / reserve
+  No inventory mutation   Buyer/channel checks        Auction / disposal review
+  Clarifies ambiguity     Approval requirements       Audit every action
 ```
 
 ## Implementation Boundary
@@ -334,4 +362,124 @@ Then add ML scoring and optimization.
 
 ## One-Line Summary
 
-Dynamic Allocation should start as a Product Master-safe rules router with ChatGPT-assisted rule drafting, then evolve into a simulation-backed and eventually ML-assisted controlled recovery optimization system.
+Dynamic Allocation should start as a Product Master-safe rules router with model-assisted rule drafting, then evolve into a simulation-backed and eventually ML-assisted controlled recovery optimization system.
+
+## Detailed Stage 1 Diagrams
+
+### Stage 1 System Components
+
+```text
+                         +-----------------------------+
+                         | User / Operator             |
+                         | "Set this rule..."          |
+                         +--------------+--------------+
+                                        |
+                                        v
+                         +-----------------------------+
+                         | Model Prompt Interpreter    |
+                         | - extracts scope            |
+                         | - extracts trigger          |
+                         | - extracts action sequence  |
+                         | - asks for missing fields   |
+                         +--------------+--------------+
+                                        |
+                                        v
+                         +-----------------------------+
+                         | Rule Draft                  |
+                         | status = draft              |
+                         | execution_mode = approval   |
+                         +--------------+--------------+
+                                        |
+                                        v
++------------------+     +-----------------------------+     +------------------+
+| Product Master   | --> | Backend Validator           | <-- | Channel Config   |
+| quantities       |     | - scope resolution          |     | enabled channels |
+| batch state      |     | - quantity checks           |     | templates        |
+| reservations     |     | - restriction checks        |     | listing state    |
++------------------+     | - approval requirements     |     +------------------+
+                         +--------------+--------------+
+                                        |
+                                        v
+                         +-----------------------------+
+                         | User Review + Approval      |
+                         +--------------+--------------+
+                                        |
+                                        v
+                         +-----------------------------+
+                         | Rule Engine                 |
+                         | state-safe execution        |
+                         +--------------+--------------+
+                                        |
+                 +----------------------+----------------------+
+                 |                      |                      |
+                 v                      v                      v
+        +----------------+      +----------------+      +----------------+
+        | Product Master |      | Channel State  |      | Audit Log      |
+        | updated safely |      | list/delist    |      | reason codes   |
+        +----------------+      +----------------+      +----------------+
+```
+
+### Stage 1 State-Safe Execution
+
+```text
+AVAILABLE
+    |
+    | expose on enabled channel
+    v
+EXPOSED
+    |
+    | offer / bid / order creates hard hold
+    v
+HARD_RESERVED
+    |
+    | order confirmed
+    v
+SOLD
+
+Alternative transitions:
+
+EXPOSED
+    | rule trigger: delist
+    v
+DELISTED
+
+EXPOSED
+    | rule trigger: move to auction template
+    v
+AUCTION_DRAFT
+    |
+    | auction published
+    v
+AUCTION_ACTIVE
+    |
+    | unsold timer expires
+    v
+DISPOSAL_REVIEW
+```
+
+### Stage 1 Validation Checklist
+
+```text
+Rule Draft
+    |
+    +--> Is the scope resolvable?
+    |       seller / brand / category / SKU / batch
+    |
+    +--> Are target channels enabled?
+    |       marketplace / catalogs / auctions / stores
+    |
+    +--> Is Product Master quantity valid?
+    |       at_hand - reserved - sold - unavailable >= required hard reservation
+    |
+    +--> Are buyer and seller restrictions respected?
+    |       approved buyers, region, channel permissions, brand rules
+    |
+    +--> Does the action require approval?
+    |       delist, auction, disposal review, reserve quantity
+    |
+    +--> Are there conflicts with existing rules?
+    |       duplicate, contradictory, overlapping scope
+    |
+    v
+Approved executable rule or clarification request
+```

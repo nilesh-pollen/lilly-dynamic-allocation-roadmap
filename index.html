@@ -265,6 +265,18 @@
       background: var(--danger);
     }
 
+    .ascii {
+      overflow-x: auto;
+      margin: 12px 0 0;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #101828;
+      color: #f8fafc;
+      font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      white-space: pre;
+    }
+
     @media (max-width: 980px) {
       header {
         grid-template-columns: 1fr;
@@ -308,7 +320,7 @@
           <div class="label">Stage 1</div>
           <h3>MVP: State-Safe Rules Router</h3>
           <p>
-            Build deterministic rule execution first. Users can create rules manually or through ChatGPT prompt-to-rule drafting, but backend validation and approval control execution.
+            Build deterministic rule execution first. Users can create rules manually or through model prompt-to-rule drafting, but backend validation and approval control execution.
           </p>
           <div class="chips">
             <span class="chip">Prompt-to-rule draft</span>
@@ -382,7 +394,7 @@
           <p>User asks Lily to set, preview, or run an allocation automation.</p>
         </div>
         <div class="flow-card">
-          <h3>2. ChatGPT Draft</h3>
+          <h3>2. Model Draft</h3>
           <p>Model converts intent into structured rule JSON and flags missing fields.</p>
         </div>
         <div class="flow-card">
@@ -408,7 +420,7 @@
       <h2>Guardrails</h2>
       <div class="guardrails">
         <div class="guardrail warning">
-          <h3>ChatGPT Does Not Execute</h3>
+          <h3>Model Does Not Execute</h3>
           <p>The model drafts rules and explanations. It never directly mutates Product Master, reservations, listings, or channel state.</p>
         </div>
         <div class="guardrail">
@@ -432,6 +444,157 @@
           <p>ML scores should influence recommendations and thresholds, but validated rules and state transitions still control execution.</p>
         </div>
       </div>
+    </section>
+
+    <section class="section">
+      <h2>Roadmap ASCII Diagrams</h2>
+      <pre class="ascii">+------------------------------+------------------------------+------------------------------+
+| Stage 1: MVP                 | Stage 2: V1                  | Stage 3: V2+                 |
+|                              |                              |                              |
+| State-safe rules router      | Reusable rules + simulation  | ML-assisted optimization     |
+| Prompt-to-rule drafts        | Rule templates               | Demand / recovery scoring    |
+| Backend validation           | Impact preview               | Strategy recommendations     |
+| User approval                | Conflict checks              | Learning loop                |
+| Audit log                    | Performance feedback         | Threshold tuning             |
++------------------------------+------------------------------+------------------------------+
+| Shared foundation: Product Master, Channels, Seller Config, Buyer Rules, Audit Trail |
++-------------------------------------------------------------------------------------+</pre>
+
+      <pre class="ascii">User prompt
+    |
+    v
+Model creates structured rule draft
+    |
+    v
+Backend validates scope, quantities, channels, restrictions, conflicts
+    |
+    v
+User reviews affected SKUs, batches, actions, skips, and risks
+    |
+    v
+Rule engine executes state-safe actions
+    |
+    v
+Product Master, channel listings, and audit log are updated</pre>
+
+      <pre class="ascii">+------------------+     +---------------------+     +----------------------+
+| Model            | --> | Backend Validator   | --> | Rule Engine          |
+| drafts intent    |     | proves it is valid  |     | executes transitions |
++------------------+     +---------------------+     +----------------------+
+         |                         |                            |
+         v                         v                            v
+  No direct writes        Product Master checks       List / delist / reserve
+  No inventory mutation   Buyer/channel checks        Auction / disposal review
+  Clarifies ambiguity     Approval requirements       Audit every action</pre>
+    </section>
+
+    <section class="section">
+      <h2>Detailed Stage 1 Diagrams</h2>
+      <pre class="ascii">                         +-----------------------------+
+                         | User / Operator             |
+                         | "Set this rule..."          |
+                         +--------------+--------------+
+                                        |
+                                        v
+                         +-----------------------------+
+                         | Model Prompt Interpreter    |
+                         | - extracts scope            |
+                         | - extracts trigger          |
+                         | - extracts action sequence  |
+                         | - asks for missing fields   |
+                         +--------------+--------------+
+                                        |
+                                        v
+                         +-----------------------------+
+                         | Rule Draft                  |
+                         | status = draft              |
+                         | execution_mode = approval   |
+                         +--------------+--------------+
+                                        |
+                                        v
++------------------+     +-----------------------------+     +------------------+
+| Product Master   | --> | Backend Validator           | <-- | Channel Config   |
+| quantities       |     | - scope resolution          |     | enabled channels |
+| batch state      |     | - quantity checks           |     | templates        |
+| reservations     |     | - restriction checks        |     | listing state    |
++------------------+     | - approval requirements     |     +------------------+
+                         +--------------+--------------+
+                                        |
+                                        v
+                         +-----------------------------+
+                         | User Review + Approval      |
+                         +--------------+--------------+
+                                        |
+                                        v
+                         +-----------------------------+
+                         | Rule Engine                 |
+                         | state-safe execution        |
+                         +--------------+--------------+
+                                        |
+                 +----------------------+----------------------+
+                 |                      |                      |
+                 v                      v                      v
+        +----------------+      +----------------+      +----------------+
+        | Product Master |      | Channel State  |      | Audit Log      |
+        | updated safely |      | list/delist    |      | reason codes   |
+        +----------------+      +----------------+      +----------------+</pre>
+
+      <pre class="ascii">AVAILABLE
+    |
+    | expose on enabled channel
+    v
+EXPOSED
+    |
+    | offer / bid / order creates hard hold
+    v
+HARD_RESERVED
+    |
+    | order confirmed
+    v
+SOLD
+
+Alternative transitions:
+
+EXPOSED
+    | rule trigger: delist
+    v
+DELISTED
+
+EXPOSED
+    | rule trigger: move to auction template
+    v
+AUCTION_DRAFT
+    |
+    | auction published
+    v
+AUCTION_ACTIVE
+    |
+    | unsold timer expires
+    v
+DISPOSAL_REVIEW</pre>
+
+      <pre class="ascii">Rule Draft
+    |
+    +--> Is the scope resolvable?
+    |       seller / brand / category / SKU / batch
+    |
+    +--> Are target channels enabled?
+    |       marketplace / catalogs / auctions / stores
+    |
+    +--> Is Product Master quantity valid?
+    |       at_hand - reserved - sold - unavailable >= required hard reservation
+    |
+    +--> Are buyer and seller restrictions respected?
+    |       approved buyers, region, channel permissions, brand rules
+    |
+    +--> Does the action require approval?
+    |       delist, auction, disposal review, reserve quantity
+    |
+    +--> Are there conflicts with existing rules?
+    |       duplicate, contradictory, overlapping scope
+    |
+    v
+Approved executable rule or clarification request</pre>
     </section>
   </main>
 </body>
